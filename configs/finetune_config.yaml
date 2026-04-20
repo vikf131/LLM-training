@@ -1,0 +1,65 @@
+# =============================================================================
+# finetune_config.yaml — Configuração do fine-tuning com LoRA
+# =============================================================================
+
+finetuning:
+  # --- Base model ---
+  base_model_path: "/workspace/llm-pipeline/checkpoints"  # Último checkpoint
+  tokenizer_path: "/workspace/llm-pipeline/tokenizer/tokenizer.json"
+  
+  # --- Dataset ---
+  dataset: "teknium/OpenHermes-2.5"  # ~1M samples instrução/resposta
+  max_samples: 50_000               # Subset pra budget
+  max_length: 2048
+  
+  # --- LoRA ---
+  lora:
+    r: 64                           # Rank
+    alpha: 128                      # Alpha (2x rank)
+    dropout: 0.05
+    target_modules:
+      - "q_proj"
+      - "k_proj"
+      - "v_proj"
+      - "o_proj"
+      - "gate_proj"
+      - "up_proj"
+      - "down_proj"
+    bias: "none"
+    task_type: "CAUSAL_LM"
+  
+  # --- Training ---
+  num_epochs: 3
+  batch_size: 4
+  gradient_accumulation_steps: 8    # Effective batch = 32
+  learning_rate: 2.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  lr_scheduler: "cosine"
+  
+  # --- Precision ---
+  dtype: "bfloat16"
+  use_flash_attention: true
+  
+  # --- Saving ---
+  output_dir: "/workspace/llm-pipeline/checkpoints/finetuned"
+  save_strategy: "steps"
+  save_steps: 500
+  save_total_limit: 3
+  
+  # --- Logging ---
+  log_dir: "/workspace/llm-pipeline/logs"
+  logging_steps: 10
+  
+  # --- WandB ---
+  wandb:
+    enabled: true
+    project: "llm-finetune-1.5b"
+    name: "viktor-1.5b-sft-lora"
+    tags: ["finetune", "lora", "openhermes"]
+
+  # --- Chat template ---
+  chat_template: |
+    <|system|>{system}<|end_of_turn|>
+    <|user|>{user}<|end_of_turn|>
+    <|assistant|>{assistant}<|end_of_turn|>

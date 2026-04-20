@@ -1,0 +1,53 @@
+# =============================================================================
+# model_config.yaml — Arquitetura do modelo LLaMA-style 1.5B
+# =============================================================================
+# Baseado na arquitetura LLaMA 2 com ajustes pra 1.5B params.
+# Features: RoPE, SwiGLU, RMSNorm, GQA
+# =============================================================================
+
+model:
+  name: "viktor-1.5b"
+  architecture: "llama"
+  
+  # --- Dimensões ---
+  hidden_size: 2048
+  intermediate_size: 5504        # ~2.7x hidden (SwiGLU)
+  num_hidden_layers: 24
+  num_attention_heads: 16
+  num_key_value_heads: 4         # GQA (4 KV heads, 4:1 ratio)
+  
+  # --- Contexto ---
+  max_position_embeddings: 2048
+  rope_theta: 10000.0
+  
+  # --- Vocab ---
+  vocab_size: 32000
+  pad_token_id: 1
+  bos_token_id: 2
+  eos_token_id: 0
+  
+  # --- Normalization ---
+  rms_norm_eps: 1.0e-5
+  
+  # --- Activation ---
+  hidden_act: "silu"             # SwiGLU
+  
+  # --- Dropout (0 pra pre-training) ---
+  attention_dropout: 0.0
+  hidden_dropout: 0.0
+
+  # --- Init ---
+  initializer_range: 0.02
+
+  # --- Misc ---
+  tie_word_embeddings: false
+  use_cache: true
+
+# --- Parâmetros estimados ---
+# Embedding: 2048 * 32000 = 65.5M
+# Attention (per layer): 2048 * 2048 * 4 heads * 3 (Q/K/V) + 2048 * 2048 = ~25M  
+# FFN (per layer): 2048 * 5504 * 3 (gate/up/down) = ~33.8M
+# Per layer total: ~58.8M
+# 24 layers: ~1.41B
+# + Embeddings + LM head: ~131M
+# Total: ~1.54B parameters

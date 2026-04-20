@@ -1,0 +1,59 @@
+# =============================================================================
+# pretrain_config.yaml — Configuração do pre-training
+# =============================================================================
+
+training:
+  # --- Data ---
+  data_dir: "/workspace/llm-pipeline/data"
+  tokenizer_path: "/workspace/llm-pipeline/tokenizer/tokenizer.json"
+  seq_length: 2048
+  
+  # --- Training params ---
+  total_tokens: 10_000_000_000   # 10B tokens (budget low ~$20)
+  # total_tokens: 50_000_000_000 # 50B tokens (budget high ~$130)
+  batch_size: 8                  # Per GPU
+  gradient_accumulation_steps: 8 # Effective batch = 8 * 16 = 128
+  # Com seq_length 2048: effective tokens/step = 128 * 2048 = 262,144
+  
+  # --- Optimizer ---
+  optimizer: "adamw"
+  learning_rate: 2.0e-4
+  min_learning_rate: 3.0e-5      # 10% do LR máximo
+  weight_decay: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  eps: 1.0e-8
+  max_grad_norm: 0.5
+  
+  # --- Schedule ---
+  lr_scheduler: "cosine"
+  warmup_tokens: 500_000_000     # 500M tokens warmup (~5% de 10B)
+  
+  # --- Precision ---
+  dtype: "bfloat16"
+  use_flash_attention: true
+  compile_model: false            # torch.compile pra +15-20% speed
+  
+  # --- Checkpointing ---
+  checkpoint_dir: "/workspace/llm-pipeline/checkpoints"
+  save_every_tokens: 20_000_000  # Checkpoint a cada 1B tokens
+  save_total_limit: 5
+  
+  # --- Logging ---
+  log_dir: "/workspace/llm-pipeline/logs"
+  log_every_steps: 10
+  eval_every_tokens: 500_000_000    # Eval a cada 500M tokens
+  
+  # --- WandB ---
+  wandb:
+    enabled: true
+    project: "llm-pretrain-1.5b"
+    name: "viktor-1.5b-run1"
+    tags: ["pretrain", "1.5b", "fineweb-edu"]
+
+  # --- Multi-GPU (se disponível) ---
+  distributed:
+    strategy: "fsdp"             # Fully Sharded Data Parallel
+    sharding_strategy: "FULL_SHARD"
+    cpu_offload: false
+    backward_prefetch: "BACKWARD_PRE"
